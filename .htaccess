@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api/([a-zA-Z0-9_]+)$ api/$1.php [QSA,L]
