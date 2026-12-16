@@ -41,8 +41,8 @@ class RolesController
     {
         $role = $this->model->getOne(
             'roles',
-            ['id_roles' => $id],
-            ['id_roles', 'description', 'statut']
+            ['id_role' => $id],
+            ['id_role', 'description', 'statut']
         );
         $this->respond($role ?: ['message' => 'Role not found']);
     }
@@ -52,8 +52,8 @@ class RolesController
         $roles = $this->model->getList(
             'roles',
             ['statut' => 1],
-            ['id_roles', 'description'],
-            ['id_roles' => 'ASC']
+            ['id_role', 'description'],
+            ['id_role' => 'ASC']
         );
         $this->respond($roles);
     }
@@ -89,7 +89,7 @@ class RolesController
         }
 
         $updated = $this->model->updateData('roles',
-            ['id_roles' => $data['id']],
+            ['id_role' => $data['id']],
             ['description' => $data['description']]
         );
         if (!$updated) {

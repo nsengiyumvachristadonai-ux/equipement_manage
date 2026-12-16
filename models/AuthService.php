@@ -41,14 +41,14 @@ class AuthService
         $statement = $this->db->prepare(
     'SELECT u.id_user, u.nom_user, u.prenom_user, u.email, u.password,
             u.role_id, u.telephone, u.path_image, u.statut, u.date_action,
-            u.fait_par, u.genre,
+            u.fair_par, u.genre,
             r.description AS role_name,
             fp.nom_user AS fait_par_nom,
             fp.prenom_user AS fait_par_prenom
      FROM users u
      LEFT JOIN roles r ON u.role_id = r.id_role
-     LEFT JOIN users fp ON u.fait_par = fp.id_user
-     WHERE u.email_user = :email
+     LEFT JOIN users fp ON u.fair_par = fp.id_user
+     WHERE u.email = :email
      LIMIT 1'
 );
 
@@ -90,8 +90,7 @@ class AuthService
             (int) $user['id_user'],
             $issuedAt,
             $expiresAt,
-            $user['path_image'],
-            $user['cni_users']
+            $user['path_image']
         );
 
         return [
@@ -103,15 +102,15 @@ class AuthService
             'expires_at' => gmdate('Y-m-d H:i:s', $expiresAt) . ' UTC',
             'user' => [
                 'id_user' => $user['id_user'],
-                'nom_user' => $user['nom_users'],
+                'nom_user' => $user['nom_user'],
                 'prenom_user' => $user['prenom_user'],
-                'email_user' => $user['email_user'],
+                'email_user' => $user['email'],
                 'role_id' => $user['role_id'],
                 'telephone' => $user['telephone'],
                 'path_image' => $user['path_image'],
                 'statut' => $user['statut'],
                 'date_creation' => $user['date_action'],
-                'fait_par' => $user['fait_par'],
+                'fait_par' => $user['fair_par'],
                 'genre' => $user['genre'],
                 'role_name' => $user['role_name'],
                 'fait_par_nom' => $user['fait_par_nom'],
@@ -135,12 +134,12 @@ class AuthService
 
         $statement = $this->db->prepare(
             'SELECT u.id_user, u.nom_user, u.prenom_user, u.email, u.role_id, u.path_image, u.statut,
-            u.date_action, u.fait_par, u.genre, r.description AS role_name, fp.nom_user AS fait_par_nom,
+            u.date_action, u.fair_par, u.genre, r.description AS role_name, fp.nom_user AS fait_par_nom,
             fp.prenom_user AS fait_par_prenom
              FROM users u
              JOIN roles r ON u.role_id = r.id_role
-             JOIN users fp ON u.fait_par = fp.id_user
-             WHERE u.id_user = :id AND u.statut_user = 1
+             JOIN users fp ON u.fair_par = fp.id_user
+             WHERE u.id_user = :id AND u.statut = 1
              LIMIT 1'
         );
         $statement->execute([':id' => $claims['sub']]);
@@ -153,8 +152,7 @@ class AuthService
         int $userId,
         int $issuedAt,
         int $expiresAt,
-        ?string $pathImage,
-        ?string $cni
+        ?string $pathImage
     ): string
     {
         $header = $this->base64UrlEncode(json_encode(
@@ -167,7 +165,6 @@ class AuthService
             'iat' => $issuedAt,
             'exp' => $expiresAt,
             'path_image' => $pathImage,
-            'cni_users' => $cni,
         ], JSON_THROW_ON_ERROR));
         $unsignedToken = $header . '.' . $payload;
         $signature = hash_hmac('sha256', $unsignedToken, $this->tokenSecret, true);
@@ -261,7 +258,7 @@ class AuthService
 
         $statement = $this->db->prepare(
             'UPDATE users SET password = :new_password
-             WHERE id_users = :id AND password = :old_password'
+             WHERE id_user = :id AND password = :old_password'
         );
         $statement->execute([
             ':new_password' => password_hash($password, PASSWORD_DEFAULT),

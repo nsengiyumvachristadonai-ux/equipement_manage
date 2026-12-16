@@ -48,11 +48,14 @@ class EquipController
     private function getEquipement($id): void
     {
 
-        // SELECT `id_equipements`, `nom_equip`, `quantite_equip`, `fait_par`, `date_creation`, `satatut_equip` FROM `equipements` WHERE 1
-        $equipement = $this->model->getOne(
-            'equipements',
-            ['id_equipements' => $id],
-            ['id_equipements', 'nom_equip', 'nom_equip', 'quantite_equip', 'date_creation', 'fait_par', 'statut_equip']
+        $equipement = $this->model->getRequeteOne(
+            'SELECT e.id_equip, e.article_id, a.nom_article, e.quantite, e.prix_achat,
+                    e.date_achat, e.code_unique, e.nbre_box, e.marque, e.is_paquet,
+                    e.fair_par, e.date_creation, e.statut
+             FROM equipement e
+             LEFT JOIN articles a ON e.article_id = a.id_articles
+             WHERE e.id_equip = :id LIMIT 1',
+            [':id' => $id]
         );
         $this->respond($equipement ?: ['message' => 'Equipement not found']);
     }
@@ -65,11 +68,15 @@ class EquipController
             return;
         }
 
-        $equipements = $this->model->getList(
-            'equipements',
-            ['statut_equip' => (int) $status],
-            ['id_equipements', 'nom_equip', 'quantite_equip', 'date_creation', 'fait_par', 'statut_equip'],
-            ['id_equipements' => 'ASC']
+        $equipements = $this->model->getRequete(
+            'SELECT e.id_equip, e.article_id, a.nom_article, e.quantite, e.prix_achat,
+                    e.date_achat, e.code_unique, e.nbre_box, e.marque, e.is_paquet,
+                    e.fair_par, e.date_creation, e.statut
+             FROM equipement e
+             LEFT JOIN articles a ON e.article_id = a.id_articles
+             WHERE e.statut = :status
+             ORDER BY e.id_equip ASC',
+            [':status' => (int) $status]
         );
         $this->respond($equipements);
     }

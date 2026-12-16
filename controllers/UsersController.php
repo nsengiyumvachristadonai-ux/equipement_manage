@@ -57,29 +57,29 @@ class UsersController
     {
         $user = $this->authenticatedUser ?? null;
 
-        if (!is_array($user) || empty($user['id_users'])) {
+        if (!is_array($user) || empty($user['id_user'])) {
             $this->respond(['message' => 'Non authentifié ou session expirée'], 401);
             return null;
         }
 
-        return (int) $user['id_users'];
+        return (int) $user['id_user'];
     }
 
     private function getUser($id): void
     {
-        $sql = "SELECT u.id_users, u.nom_users, u.prenom_users, u.phone_users, u.role_id,
+        $sql = "SELECT u.id_user, u.nom_user, u.prenom_user, u.telephone, u.role_id,
                        r.description AS role,
                        CASE
                            WHEN u.genre = 1 THEN 'Masculin'
                            WHEN u.genre = 2 THEN 'Féminin'
                            ELSE 'Inconnu'
-                       END AS genre,u.path_image,u.cni_users, u.email_users,
-                       u.fait_par, CONCAT_WS(' ', creator.nom_users, creator.prenom_users) AS nom_createur,
-                        u.statut_users
+                       END AS genre,u.path_image, u.email,
+                       u.fair_par, CONCAT_WS(' ', creator.nom_user, creator.prenom_user) AS nom_createur,
+                        u.statut
                 FROM users u
-                LEFT JOIN roles r ON u.role_id = r.id_roles
-                LEFT JOIN users creator ON u.fait_par = creator.id_users
-                WHERE u.id_users = :id";
+                LEFT JOIN roles r ON u.role_id = r.id_role
+                LEFT JOIN users creator ON u.fair_par = creator.id_user
+                WHERE u.id_user = :id";
 
         $user = $this->model->getRequeteOne($sql, [':id' => $id]);
         if ($user === null) {
@@ -90,27 +90,6 @@ class UsersController
         $this->respond($user);
     }
 
-    // private function getUsers(): void
-    // {
-    //     $sql = "SELECT u.id_users, u.nom_users, u.prenom_users, u.phone_users, u.role_id,
-    //                    r.description AS role,
-    //                    CASE
-    //                        WHEN u.genre = 1 THEN 'Masculin'
-    //                        WHEN u.genre = 2 THEN 'Féminin'
-    //                        ELSE 'Inconnu'
-    //                    END AS genre,u.email_users,
-    //                    u.fait_par,u.date_creation, CONCAT_WS(' ', creator.nom_users, creator.prenom_users) AS nom_createur,
-    //                 u.statut_users
-    //             FROM users u
-    //             LEFT JOIN roles r ON u.role_id = r.id_roles
-    //             LEFT JOIN users creator ON u.fait_par = creator.id_users
-    //             WHERE u.statut_users = :status
-    //             ORDER BY u.id_users ASC";
-
-    //     $users = $this->model->getRequete($sql, [':status' => 1]);
-    //     $this->respond($users);
-    // }
-
     private function getUsers(): void
     {
         try {
@@ -120,28 +99,28 @@ class UsersController
             $where  = '';
             $params = [];
             if ($status === '0' || $status === '1') {
-                $where  = 'WHERE u.statut_users = :status';
+                $where  = 'WHERE u.statut = :status';
                 $params = [':status' => (int) $status];
             } elseif ($status !== 'all') {
                 $this->respond(['message' => 'Statut invalide'], 400);
                 return;
             }
 
-            $sql = "SELECT u.id_users, u.nom_users, u.prenom_users, u.phone_users, u.role_id,
+            $sql = "SELECT u.id_user, u.nom_user, u.prenom_user, u.telephone, u.role_id,
                         r.description AS role,
                         CASE
                             WHEN u.genre = 1 THEN 'Masculin'
                             WHEN u.genre = 2 THEN 'Féminin'
                             ELSE 'Inconnu'
-                        END AS genre,u.path_image,u.cni_users, u.email_users,
-                        u.fait_par, u.date_creation,
-                        CONCAT_WS(' ', creator.nom_users, creator.prenom_users) AS nom_createur,
-                        u.statut_users
+                        END AS genre,u.path_image, u.email,
+                        u.fair_par, u.date_action,
+                        CONCAT_WS(' ', creator.nom_user, creator.prenom_user) AS nom_createur,
+                        u.statut
                     FROM users u
-                    LEFT JOIN roles r ON u.role_id = r.id_roles
-                    LEFT JOIN users creator ON u.fait_par = creator.id_users
+                    LEFT JOIN roles r ON u.role_id = r.id_role
+                    LEFT JOIN users creator ON u.fair_par = creator.id_user
                     $where
-                    ORDER BY u.nom_users ASC";
+                    ORDER BY u.nom_user ASC";
 
             $this->respond($this->model->getRequete($sql, $params));
         } catch (\Throwable $e) {
@@ -149,27 +128,6 @@ class UsersController
             $this->respond(['message' => 'Erreur serveur'], 500);
         }
     }
-
-    // private function getUsersInactifs(): void
-    // {
-    //     $sql = "SELECT u.id_users, u.nom_users, u.prenom_users, u.phone_users, u.role_id,
-    //                    r.description AS role,
-    //                    CASE
-    //                        WHEN u.genre = 1 THEN 'Masculin'
-    //                        WHEN u.genre = 2 THEN 'Féminin'
-    //                        ELSE 'Inconnu'
-    //                    END AS genre,u.email_users,
-    //                    u.fait_par,u.date_creation, CONCAT_WS(' ', creator.nom_users, creator.prenom_users) AS nom_createur,
-    //                 u.statut_users
-    //             FROM users u
-    //             LEFT JOIN roles r ON u.role_id = r.id_roles
-    //             LEFT JOIN users creator ON u.fait_par = creator.id_users
-    //             WHERE u.statut_users = :status
-    //             ORDER BY u.id_users ASC";
-
-    //     $users = $this->model->getRequete($sql, [':status' => 0]);
-    //     $this->respond($users);
-    // }
 
     private function uploadImage(string $fieldName): ?string
     {
@@ -273,12 +231,12 @@ class UsersController
                 return;
             }
 
-            if ($this->model->exists('users', ['email_users' => $email])) {
+            if ($this->model->exists('users', ['email' => $email])) {
                 $this->respond(['message' => 'Cet email existe déjà'], 409);
                 return;
             }
 
-            if ($this->model->exists('users', ['phone_users' => $phone])) {
+            if ($this->model->exists('users', ['telephone' => $phone])) {
                 $this->respond(['message' => 'Ce numéro de téléphone existe déjà'], 409);
                 return;
             }
@@ -291,18 +249,17 @@ class UsersController
             }
 
             $created = $this->model->create('users', [
-                'nom_users'     => $data['nom'],
-                'prenom_users'  => $data['prenom'],
-                'phone_users'   => $phone,
+                'nom_user'      => $data['nom'],
+                'prenom_user'   => $data['prenom'],
+                'telephone'     => $phone,
                 'role_id'       => $data['role_id'],
                 'genre'         => $data['genre'],
                 'path_image'    => $pathImage,
-                'cni_users'     => $data['cni_users'] ?? null,
-                'fait_par'      => $authId,
-                'email_users'   => $email,
+                'fair_par'      => $authId,
+                'email'         => $email,
                 'password'      => password_hash('123456', PASSWORD_DEFAULT),
-                'date_creation' => date('Y-m-d H:i:s'),
-                'statut_users'  => 1,
+                'date_action'   => date('Y-m-d H:i:s'),
+                'statut'        => 1,
             ]);
 
             if ($created === false) {
@@ -328,34 +285,6 @@ class UsersController
         }
     }
 
-    // private function createUser(): void
-    // {
-    //     $data = $this->readJsonBody();
-    //     $required = ['nom', 'prenom', 'email', 'phone','role_id', 'genre'];
-    //     if (!$this->hasRequiredFields($data, $required)) {
-    //         $this->respond(['message' => 'Invalid input'], 400);
-    //         return;
-    //     }
-
-    //     $created = $this->model->create('users', [
-    //         'nom_users' => $data['nom'],
-    //         'prenom_users' => $data['prenom'],
-    //         'phone_users' => $data['phone'],
-    //         'role_id' => $data['role_id'],
-    //         'genre' => $data['genre'],
-    //         'fait_par' => $this->authenticatedUser['id_users'],
-    //         'email_users' => $data['email'],
-    //         'password' => password_hash(123456, PASSWORD_DEFAULT),
-    //         'date_creation' => date('Y-m-d H:i:s'),
-    //         'statut_users' => 1,
-    //     ]);
-    //     if ($created === false) {
-    //         $this->respond(['message' => 'Failed to create user'], 500);
-    //         return;
-    //     }
-
-    //     $this->respond(['message' => 'User created successfully'], 201);
-    // }
 
     private function updateUser(): void
     {
@@ -530,34 +459,6 @@ class UsersController
             $this->respond(['message' => 'Erreur serveur'], 500);
         }
     }
-
-    // private function updateUser(): void
-    // {
-    //     // $data = $this->readJsonBody();
-    //     $required = ['id', 'nom', 'prenom', 'phone', 'email', 'role_id', 'genre'];
-    //     if (!$this->hasRequiredFields($data, $required)) {
-    //         $this->respond(['message' => 'Invalid input'], 400);
-    //         return;
-    //     }
-
-    //     $updated = $this->model->updateData('users',
-    //         ['id_users' => $data['id']],
-    //         [
-    //             'nom_users' => $data['nom'],
-    //             'prenom_users' => $data['prenom'],
-    //             'phone_users' => $data['phone'],
-    //             'role_id' => $data['role_id'],
-    //             'genre' => $data['genre'],
-    //             'email_users' => $data['email'],
-    //         ]
-    //     );
-    //     if (!$updated) {
-    //         $this->respond(['message' => 'Failed to update user'], 500);
-    //         return;
-    //     }
-
-    //     $this->respond(['message' => 'User updated successfully']);
-    // }
 
     private function deleteUser(): void
     {
