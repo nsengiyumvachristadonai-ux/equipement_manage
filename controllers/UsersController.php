@@ -254,7 +254,7 @@ class UsersController
                 'telephone'     => $phone,
                 'role_id'       => $data['role_id'],
                 'genre'         => $data['genre'],
-                'path_image'    => $pathImage,
+                'path_image'    => $pathImage ?? '',
                 'fair_par'      => $authId,
                 'email'         => $email,
                 'password'      => password_hash('123456', PASSWORD_DEFAULT),
@@ -272,7 +272,7 @@ class UsersController
 
         } catch (\PDOException $e) {
             $this->removeUploadedImage($pathImage);
-            if ($e->getCode() === '23000') {
+            if (($e->errorInfo[1] ?? null) === 1062) {
                 $this->respond(['message' => 'Email ou téléphone déjà utilisé'], 409);
                 return;
             }
@@ -319,20 +319,20 @@ class UsersController
             }
 
             // 2. Vérifier que l'utilisateur existe
-            if (!$this->model->exists('users', ['id_users' => $id])) {
+            if (!$this->model->exists('users', ['id_user' => $id])) {
                 $this->respond(['message' => 'Utilisateur introuvable'], 404);
                 return;
             }
 
             $existingUser = $this->model->getRequeteOne(
-                'SELECT path_image FROM users WHERE id_users = :id',
+                'SELECT path_image FROM users WHERE id_user = :id',
                 [':id' => $id]
             );
             $oldImage = $existingUser['path_image'] ?? null;
 
             // 3. Doublon email chez un AUTRE utilisateur
             $dupEmail = $this->model->getRequeteOne(
-                'SELECT 1 FROM users WHERE email_users = :v AND id_users != :id LIMIT 1',
+                'SELECT 1 FROM users WHERE email = :v AND id_user != :id LIMIT 1',
                 [':v' => $email, ':id' => $id]
             );
             if ($dupEmail !== null) {
@@ -342,7 +342,7 @@ class UsersController
 
             // 4. Doublon téléphone chez un AUTRE utilisateur
             $dupPhone = $this->model->getRequeteOne(
-                'SELECT 1 FROM users WHERE phone_users = :v AND id_users != :id LIMIT 1',
+                'SELECT 1 FROM users WHERE telephone = :v AND id_user != :id LIMIT 1',
                 [':v' => $phone, ':id' => $id]
             );
             if ($dupPhone !== null) {
@@ -358,20 +358,19 @@ class UsersController
             }
 
             $userData = [
-                'nom_users'    => $data['nom'],
-                'prenom_users' => $data['prenom'],
-                'phone_users'  => $phone,
+                'nom_user'    => $data['nom'],
+                'prenom_user' => $data['prenom'],
+                'telephone'   => $phone,
                 'role_id'      => $data['role_id'],
                 'genre'        => $data['genre'],
-                'email_users'  => $email,
-                'cni_users'    => trim((string) ($data['cni_users'] ?? '')) ?: null,
+                'email'       => $email,
             ];
             if ($pathImage !== null) {
                 $userData['path_image'] = $pathImage;
             }
 
             $updated = $this->model->updateData('users',
-                ['id_users' => $id],
+                ['id_user' => $id],
                 $userData
             );
 
@@ -389,7 +388,7 @@ class UsersController
 
         } catch (\PDOException $e) {
             $this->removeUploadedImage($pathImage);
-            if ($e->getCode() === '23000') {
+            if (($e->errorInfo[1] ?? null) === 1062) {
                 $this->respond(['message' => 'Email ou téléphone déjà utilisé'], 409);
                 return;
             }
@@ -411,14 +410,14 @@ class UsersController
             }
 
             $data = $this->readJsonBody();
-            $required = ['id', 'statut_users'];
+            $required = ['id', 'statut'];
             if (!$this->hasRequiredFields($data, $required)) {
                 $this->respond(['message' => 'Invalid input'], 400);
                 return;
             }
 
             $id      = (int) $data['id'];
-            $current = (int) $data['statut_users'];
+            $current = (int) $data['statut'];
 
             if ($id <= 0) {
                 $this->respond(['message' => 'ID invalide'], 400);
@@ -435,14 +434,14 @@ class UsersController
                 return;
             }
 
-            if (!$this->model->exists('users', ['id_users' => $id])) {
+            if (!$this->model->exists('users', ['id_user' => $id])) {
                 $this->respond(['message' => 'Utilisateur introuvable'], 404);
                 return;
             }
 
             $newStatus = $current === 1 ? 0 : 1;
 
-            $updated = $this->model->updateData('users', ['id_users' => $id], ['statut_users' => $newStatus]);
+            $updated = $this->model->updateData('users', ['id_user' => $id], ['statut' => $newStatus]);
             if (!$updated) {
                 $this->respond(['message' => 'Failed to update status'], 500);
                 return;
@@ -468,7 +467,7 @@ class UsersController
             return;
         }
 
-        $deleted = $this->model->deleteData('users', ['id_users' => $data['id']]);
+        $deleted = $this->model->deleteData('users', ['id_user' => $data['id']]);
         if (!$deleted) {
             $this->respond(['message' => 'Failed to delete user'], 500);
             return;
