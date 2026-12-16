@@ -84,19 +84,24 @@ class EquipController
     private function createEquipement(): void
     {
         $data = $this->readJsonBody();
-        $required = ['nom', 'quantite'];
+        $required = ['article_id', 'quantite', 'date_achat', 'prix_achat', 'code_unique', 'nbre_box', 'marque', 'is_paquet'];
         if (!$this->hasRequiredFields($data, $required)) {
             $this->respond(['message' => 'Invalid input'], 400);
             return;
         }
 
-        $created = $this->model->create('equipements', [
-            'nom_equip' => $data['nom'],
-            'quantite_equip' => $data['quantite'],
-            'fait_par' => $this->authenticatedUser['id_users'],
-            // 'date_creation' => $data['date_creation'],
+        $created = $this->model->create('equipement', [
+            'article_id' => $data['article_id'],
+            'quantite' => $data['quantite'],
+            'date_achat' => $data['date_achat'],
+            'prix_achat' => $data['prix_achat'],
+            'code_unique' => $data['code_unique'],
+            'nbre_box' => $data['nbre_box'],
+            'marque' => $data['marque'],
+            'is_paquet' => $data['is_paquet'],
+            'fair_par' => $this->authenticatedUser['id_user'],
             'date_creation' => date('Y-m-d H:i:s'), // Use current date and time
-            'statut_equip' => 1,
+            'statut' => 1
         ]);
         if ($created === false) {
             $this->respond(['message' => 'Failed to create equipement'], 500);
@@ -109,18 +114,24 @@ class EquipController
     private function updateEquipement(): void
     {
         $data = $this->readJsonBody();
-        $required = ['id', 'nom', 'quantite'];
+        $required = ['id', 'article_id', 'quantite', 'date_achat', 'prix_achat', 'code_unique', 'nbre_box', 'marque', 'is_paquet'];
         if (!$this->hasRequiredFields($data, $required)) {
             $this->respond(['message' => 'Invalid input'], 400);
             return;
         }
 
         $updated = $this->model->updateData(
-            'equipements',
-            ['id_equipements' => $data['id']],
+            'equipement',
+            ['id_equip' => $data['id']],
             [
-                'nom_equip' => $data['nom'],
-                'quantite_equip' => $data['quantite'],
+                'article_id' => $data['article_id'],
+                'quantite' => $data['quantite'],
+                'date_achat' => $data['date_achat'],
+                'prix_achat' => $data['prix_achat'],
+                'code_unique' => $data['code_unique'],
+                'nbre_box' => $data['nbre_box'],
+                'marque' => $data['marque'],
+                'is_paquet' => $data['is_paquet'],
                 'date_creation' => date('Y-m-d H:i:s'), // Use current date and time
             ]
         );
@@ -153,16 +164,16 @@ class EquipController
                 return;
             }
 
-            if (!$this->model->exists('equipements', ['id_equipements' => $id])) {
+            if (!$this->model->exists('equipement', ['id_equip' => $id])) {
                 $this->respond(['message' => 'Equipement introuvable'], 404);
                 return;
             }
 
             $newStatus = $currentStatus === '1' ? 0 : 1;
             $updated = $this->model->updateData(
-                'equipements',
-                ['id_equipements' => $id],
-                ['statut_equip' => $newStatus]
+                'equipement',
+                ['id_equip' => $id],
+                ['statut' => $newStatus]
             );
             if (!$updated) {
                 $this->respond(['message' => 'Failed to update equipement status'], 500);
@@ -188,7 +199,7 @@ class EquipController
             return;
         }
 
-        $deleted = $this->model->deleteData('equipements', ['id_equipements' => $data['id']]);
+        $deleted = $this->model->deleteData('equipement', ['id_equip' => $data['id']]);
         if (!$deleted) {
             $this->respond(['message' => 'Failed to delete equipement'], 500);
             return;
